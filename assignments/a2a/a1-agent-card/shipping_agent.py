@@ -45,21 +45,26 @@ def make_agent_card(base_url: str) -> AgentCard:
     # TODO A1.1: trả về AgentCard(...) với name="shipping-agent", version semver, provider,
     #            default_input_modes / default_output_modes, capabilities, supported_interfaces
     #            (JSONRPC, url=base_url, protocol_version="1.0") và skill "shipping.track".
-    name = "shipping-agent"
-    version = "1.0.0"
-    provider = AgentProvider(name="Logistics Team", contact="logistics@company.com")
-    default_input_modes = ["text"]
-    default_output_modes = ["json"]
-    capabilities = AgentCapabilities(skills=["shipping.track"])
-    supported_interfaces = [AgentInterface(jsonrpc=base_url, protocol_version="1.0")]
     return AgentCard(
-        name=name,
-        version=version,
-        provider=provider,
-        default_input_modes=default_input_modes,
-        default_output_modes=default_output_modes,
-        capabilities=capabilities,
-        supported_interfaces=supported_interfaces
+        name="shipping-agent",
+        description="Tra cứu trạng thái vận đơn của team Logistics",
+        version="1.0.0",
+        provider=AgentProvider(organization="Logistics Team", url="https://logistics.example.com"),
+        default_input_modes=["text/plain"],
+        default_output_modes=["text/plain", "application/json"],
+        capabilities=AgentCapabilities(streaming=False),
+        supported_interfaces=[
+            AgentInterface(protocol_binding="JSONRPC", url=base_url, protocol_version="1.0")
+        ],
+        skills=[
+            AgentSkill(
+                id="shipping.track",
+                name="Tra cứu vận đơn",
+                description="Tra cứu trạng thái, vị trí và ngày giao dự kiến theo mã vận đơn",
+                tags=["shipping", "tracking"],
+                examples=["tra cứu vận đơn VD-1001"],
+            )
+        ],
     )
 
 class ShippingExecutor(AgentExecutor):
@@ -81,7 +86,31 @@ class ShippingExecutor(AgentExecutor):
         #               rồi updater.complete(...)
         #   Data part: {"tracking_id": ..., "status": ..., "location": ..., "eta": ...}
         #   Hàm hữu ích: new_data_part(dict, media_type="application/json"), new_text_part(text=...)
-        raise NotImplementedError("TODO A1.2: ShippingExecutor.execute")
+        m = TRACKING_RE.search(text)
+        if not m:
+            await updater.reject(
+                message=reply("Yêu cầu ngoài phạm vi tra cứu vận đơn (thiếu mã VD-...).")
+            )
+            return
+
+        tracking_id = m.group(0)
+        info = SHIPMENTS.get(tracking_id)
+        if info is None:
+            await updater.failed(
+                message=reply(f"Không tìm thấy vận đơn {tracking_id}.")
+            )
+            return
+
+        payload = {"tracking_id": tracking_id, **info}
+        summary = f"Vận đơn {tracking_id}: {info['status']}, vị trí {info['location']}, ETA {info['eta']}."
+        await updater.add_artifact(
+            name="shipment",
+            parts=[
+                new_data_part(payload, media_type="application/json"),
+                new_text_part(text=summary, media_type="text/plain"),
+            ],
+        )
+        await updater.complete(message=reply(summary))
 
     async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
         raise NotImplementedError("Task một lượt, không hỗ trợ huỷ")
