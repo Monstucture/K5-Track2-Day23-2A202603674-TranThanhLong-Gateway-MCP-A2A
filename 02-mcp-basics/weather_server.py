@@ -24,12 +24,22 @@ _MOCK_DB = {
     "Haiphong": "33°C, mưa rào",
     "Danang": "30°C, nhiều mây",
 }
+_MOCK_FORECAST = {
+    "Hanoi": "Ngày mai trời nắng, nhiệt độ khoảng 31°C.",
+    "Haiphong": "Ngày mai có mưa rào, nhiệt độ khoảng 32°C.",
+    "Danang": "Ngày mai nhiều mây, nhiệt độ khoảng 29°C.",
+}
 
 
 @mcp.tool()
 def get_weather(city: str) -> str:
     """Lấy thời tiết hiện tại của một thành phố."""
     return f"{city}: {_MOCK_DB.get(city, '28°C, không có dữ liệu chi tiết')}"
+
+@mcp.tool()
+def get_forecast(city: str) -> str:
+    """Lấy dự báo thời tiết ngày mai của một thành phố."""
+    return f"{city}: {_MOCK_FORECAST.get(city, 'Không có dữ liệu dự báo chi tiết')}"
 
 
 if __name__ == "__main__":

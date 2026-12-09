@@ -45,8 +45,22 @@ def make_agent_card(base_url: str) -> AgentCard:
     # TODO A1.1: trả về AgentCard(...) với name="shipping-agent", version semver, provider,
     #            default_input_modes / default_output_modes, capabilities, supported_interfaces
     #            (JSONRPC, url=base_url, protocol_version="1.0") và skill "shipping.track".
-    raise NotImplementedError("TODO A1.1: make_agent_card")
-
+    name = "shipping-agent"
+    version = "1.0.0"
+    provider = AgentProvider(name="Logistics Team", contact="logistics@company.com")
+    default_input_modes = ["text"]
+    default_output_modes = ["json"]
+    capabilities = AgentCapabilities(skills=["shipping.track"])
+    supported_interfaces = [AgentInterface(jsonrpc=base_url, protocol_version="1.0")]
+    return AgentCard(
+        name=name,
+        version=version,
+        provider=provider,
+        default_input_modes=default_input_modes,
+        default_output_modes=default_output_modes,
+        capabilities=capabilities,
+        supported_interfaces=supported_interfaces
+    )
 
 class ShippingExecutor(AgentExecutor):
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
