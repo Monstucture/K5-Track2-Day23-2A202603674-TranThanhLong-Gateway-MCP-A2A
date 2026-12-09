@@ -64,11 +64,23 @@ class PendingApprovals:
     def __init__(self, db_path: str) -> None:
         # check_same_thread=False: agent chạy trong event loop, có thể khác thread tạo connection
         self._db = sqlite3.connect(db_path, check_same_thread=False)
-        # TODO C2.1: tạo bảng pending_approvals(task_id TEXT PRIMARY KEY, order_id TEXT, amount INTEGER)
+        self._db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS pending_approvals (
+                task_id TEXT PRIMARY KEY,
+                order_id TEXT NOT NULL,
+                amount INTEGER NOT NULL
+            )
+            """
+        )
+        self._db.commit()
 
     def add(self, task_id: str, order_id: str, amount: int) -> None:
-        # TODO C2.2 (nhớ commit)
-        raise NotImplementedError("TODO C2.2: PendingApprovals.add")
+        self._db.execute(
+            "INSERT OR REPLACE INTO pending_approvals (task_id, order_id, amount) VALUES (?, ?, ?)",
+            (task_id, order_id, amount),
+        )
+        self._db.commit()
 
     def get(self, task_id: str) -> tuple[str, int] | None:
         # TODO C2.3: (order_id, amount) hoặc None
